@@ -14,7 +14,7 @@ FIREBASE_REFRESH_URL = "https://securetoken.googleapis.com/v1/token"
 # Required as ?key= on every backend request. Without a valid Firebase Bearer token
 # the backend returns 401, so this key alone grants no data access. Safe to store in source.
 BACKEND_API_KEY = "AIzaSyDt90BzaVvT167H7t2o7QXZHnAjb-EClGw"
-API_BASE_URL = "https://onecontrolcloud.appspot.com/_ah/api/webAdmin/v1"
+API_BASE_URL = "https://onecontrolcloud.appspot.com/_ah/api/app1Control/v1"
 
 CONF_DEVICES = "devices"
 CONF_DORY_DEVICES = "dory_devices"

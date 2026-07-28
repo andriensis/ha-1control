@@ -226,18 +226,15 @@ class OneControlAPI:
         return devices
 
     async def _get_link_serial(self, solo_serial: int) -> int | None:
-        """Return the serial of the Link device paired with a Solo, or None."""
-        try:
-            async with self._session.get(
-                self._url(f"device/{solo_serial}/link"),
-                headers=self._auth_headers,
-            ) as resp:
-                if resp.status != 200:
-                    return None
-                data = await resp.json()
-                return data.get("serial")
-        except aiohttp.ClientError:
-            return None
+        async with self._session.get(self._url("devices/link"), headers=self._auth_headers) as resp:
+            if resp.status != 200:
+                return None
+            data = await resp.json()
+        for link in data.get("items", []):
+            for paired in link.get("pairedDevices", []):
+                if paired.get("serial") == solo_serial:
+                    return link.get("serial")
+        return None
 
     async def trigger_device(
         self,
