@@ -26,23 +26,30 @@ A Home Assistant custom integration for **1Control Solo** gates and doors (via a
 
 ## Requirements
 
-- A 1Control web account (see below)
+- A 1Control account — the same email and password you use in the 1Control mobile app
 - Home Assistant 2024.1 or later
 - At least one of:
   - A **Solo** device paired with a **Link** bridge (for cover/lock control), and/or
   - A **Dory** door/gate sensor (for binary_sensor + diagnostic sensors)
 
-## Setting up a 1Control web account
+## Setting up your 1Control account
 
-If you already have the 1Control dashboard set up and linked to your Solo device you can skip this step.
+If you already use the 1Control mobile app, you're done — the integration signs
+in with those same credentials and discovers the devices already on your
+account. No extra web setup is required.
 
-1. Create an account at [web.1control.eu](https://web.1control.eu/)
-2. Make a note of your email and password — you will need them during integration setup
-3. Once the account is created, go to the [dashboard](https://web.1control.eu/web/en/#/dashboard)
-4. Click **Add** in the "Add device" section and select **Solo device**
-5. Follow the on-screen guide to add a web user to your Solo device
+Only if you don't have the app account (for example the devices were set up by
+someone else) do you need to create your own:
 
-> **Note:** You need to be physically close to your 1Control Solo during this setup step.
+1. Install the **1Control** app and register with your email and password, **or**
+   create an account at [web.1control.eu](https://web.1control.eu/) and add your
+   Solo from the dashboard (this step requires being physically close to the Solo).
+2. Make a note of that email and password — you'll enter them during integration setup.
+
+> **Why either works:** the integration talks to the same cloud API as the
+> mobile app (`app1Control`), and automatically falls back to the web-dashboard
+> API (`webAdmin`) for installer/manager accounts. Whichever account holds your
+> devices, they'll be found.
 
 ## Installation
 
@@ -155,7 +162,7 @@ Home Assistant
 
 ## Troubleshooting
 
-- **"No devices found"** — for Solo, ensure it has at least one configured action (cloned action) in the 1Control app and that a Link bridge is paired to it. For Dory-only accounts, ensure the Dory is registered to your 1Control account.
+- **"No devices found"** — the integration looks up devices on the account you sign in with, so first make sure it's the account that actually owns them (the one you use in the 1Control app). For Solo, ensure it has at least one configured action (cloned action) in the app and that a Link bridge is paired to it. For Dory-only accounts, ensure the Dory is registered to your 1Control account. No `web.1control.eu` setup is required.
 - **"Invalid auth"** — double-check your 1Control app email and password.
 - **Gate triggered but HA shows error** — check the HA logs (`Settings → System → Logs`) for details from the `onecontrol` component.
 - **Dory state is stale** — Dory is cloud-polled; the displayed state reflects the latest update the cloud has from the sensor. Drop the polling interval in the integration options if you need faster refreshes, but note that the cloud itself only updates as fast as the Dory reports.
