@@ -46,6 +46,7 @@ class OneControlAPI:
         self._uid: str | None = None
         self._base_url = API_BASE_URL
         self._base_locked = False
+        self._trigger_base_url: str | None = None
 
     @property
     def uid(self) -> str | None:
@@ -147,7 +148,13 @@ class OneControlAPI:
             if isinstance(data, dict) and data.get("items"):
                 self._base_locked = True
                 return
+        # Neither base has Solos on this account (e.g. Dory-only). Still lock
+        # so every later poll (get_dory_devices runs every 30-60s) doesn't
+        # redo this probe on top of its real request — the outcome won't
+        # change without a fresh login, and hammering devices/solo needlessly
+        # adds load to shared infrastructure.
         self._base_url = API_BASE_URL
+        self._base_locked = True
 
     async def get_devices(self) -> list[dict]:
         """Return a flat list of controllable actions across all Solo devices.
@@ -266,10 +273,12 @@ class OneControlAPI:
     async def _get_link_serial(self, solo_serial: int) -> int | None:
         """Return the serial of the Link paired with a Solo, or None.
 
-        app1Control/v1 has no device/{solo}/link endpoint, so resolve the
-        pairing from the Link list via each Link's pairedDevices array. Fall
-        back to the dedicated device/{solo}/link endpoint, which exists on
-        webAdmin/v1.
+        Resolve the pairing from the Link list via each Link's pairedDevices
+        array (works on whichever base _pick_base() locked). Fall back to the
+        dedicated device/{solo}/link endpoint — this one only exists on
+        webAdmin/v1 (app1Control/v1 has no such path at all), so it must be
+        targeted explicitly rather than through self._url(), which would
+        otherwise reuse the locked base and 404 whenever that's app1Control.
         """
         try:
             async with self._session.get(
@@ -287,7 +296,7 @@ class OneControlAPI:
 
         try:
             async with self._session.get(
-                self._url(f"device/{solo_serial}/link"),
+                f"{API_BASE_URL_FALLBACK}/device/{solo_serial}/link?key={BACKEND_API_KEY}",
                 headers=self._auth_headers,
             ) as resp:
                 if resp.status == 200:
@@ -305,7 +314,17 @@ class OneControlAPI:
         action: int = 0,
         open: bool = True,
     ) -> bool:
-        """Trigger a device open or close via its paired Link. Returns True on success."""
+        """Trigger a device open or close via its paired Link. Returns True on success.
+
+        `link/{serial}/open` enforces a different authorization check on each
+        base: app1Control/v1 requires the caller be a paired admin or hold a
+        share for the LINK (404 share-device-link-not-found otherwise), while
+        webAdmin/v1 requires the device be attached to the caller's web-admin
+        service (401 otherwise). Being listed by _pick_base()'s base (which
+        only proves devices/solo visibility) does not guarantee that base also
+        passes this check, so on a 404 we retry once on the other base and
+        remember whichever one actually works for future triggers.
+        """
         await self._ensure_token()
         payload = {
             "open": open,
@@ -313,24 +332,43 @@ class OneControlAPI:
             "action": action,
             "deviceType": "Solo",
         }
-        try:
-            async with self._session.post(
-                self._url(f"link/{link_serial}/open"),
-                json=payload,
-                headers=self._auth_headers,
-            ) as resp:
-                success = resp.status in (200, 204)
-                if not success:
-                    body = await resp.text()
-                    _LOGGER.error(
-                        "Trigger device %s via link %s returned %s: %s",
-                        solo_serial,
-                        link_serial,
-                        resp.status,
-                        body[:200],
-                    )
-                return success
-        except aiohttp.ClientError as err:
-            raise OneControlAPIError(
-                f"Failed to trigger device {solo_serial}: {err}"
-            ) from err
+
+        first_base = self._trigger_base_url or self._base_url
+        bases = [first_base]
+        if self._trigger_base_url is None:
+            bases.append(
+                API_BASE_URL_FALLBACK if first_base == API_BASE_URL else API_BASE_URL
+            )
+
+        status: int | None = None
+        body = ""
+        for base in bases:
+            try:
+                async with self._session.post(
+                    f"{base}/link/{link_serial}/open?key={BACKEND_API_KEY}",
+                    json=payload,
+                    headers=self._auth_headers,
+                ) as resp:
+                    if resp.status in (200, 204):
+                        self._trigger_base_url = base
+                        return True
+                    status = resp.status
+                    body = (await resp.text())[:200]
+            except aiohttp.ClientError as err:
+                raise OneControlAPIError(
+                    f"Failed to trigger device {solo_serial}: {err}"
+                ) from err
+            if status != 404:
+                # Any other failure (e.g. 400 device-offline) would fail
+                # identically on the other base — don't retry and risk
+                # double-actuating the gate.
+                break
+
+        _LOGGER.error(
+            "Trigger device %s via link %s returned %s: %s",
+            solo_serial,
+            link_serial,
+            status,
+            body,
+        )
+        return False
