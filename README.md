@@ -132,7 +132,7 @@ Dory state is **cloud-polled** rather than push-driven: the entity reflects what
 
 Open the integration's **Configure** button (**Settings → Devices & Services → 1Control → Configure**) to adjust:
 
-- **Auto-close delay** — seconds after an open command before Home Assistant marks the gate as closed again. Tune this to match your gate's physical auto-close timing.
+- **Auto-close delay** — seconds after an open command before Home Assistant marks the gate as closed again. Tune this to match your gate's physical auto-close timing. Set it to **0** for doors that stay open: the entity then stays open/unlocked until you close it. 1Control sends a toggle, so the shown state can drift if the door is operated outside Home Assistant (e.g. a physical remote).
 - **PIN** — optional. Leave empty (default) to keep the standard cover entity with no PIN. Enter a value to expose the gate as a **lock** entity instead: Home Assistant's lock card will then prompt for this PIN before opening or closing. All-digit PINs show a numeric keypad.
 - **Dory polling interval** *(only shown if your account has Dory sensors)* — how often Home Assistant polls the 1Control cloud for Dory state. Default 60 s; minimum 30 s. Lower values give faster updates at the cost of more requests to the 1Control API; the cloud-side state only updates as fast as the sensor itself reports, so very low values offer diminishing returns.
 
