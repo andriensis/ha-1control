@@ -73,7 +73,7 @@ class OneControlOptionsFlow(OptionsFlow):
 
         schema_dict: dict = {
             vol.Required(CONF_AUTO_CLOSE_DELAY, default=current_delay): NumberSelector(
-                NumberSelectorConfig(min=5, max=300, step=1, mode=NumberSelectorMode.BOX, unit_of_measurement="s")
+                NumberSelectorConfig(min=0, max=300, step=1, mode=NumberSelectorMode.BOX, unit_of_measurement="s")
             ),
             # Use suggested_value rather than default= so clearing the field
             # actually clears the PIN — default= would backfill the old value
