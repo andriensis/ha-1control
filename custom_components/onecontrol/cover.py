@@ -104,6 +104,10 @@ class OneControlCover(CoverEntity):
         if self._auto_close_task and not self._auto_close_task.done():
             self._auto_close_task.cancel()
 
+        # 0 disables auto-close: stay open until an explicit close
+        if not self._auto_close_delay:
+            return
+
         self._auto_close_task = self.hass.async_create_task(
             self._schedule_auto_close()
         )

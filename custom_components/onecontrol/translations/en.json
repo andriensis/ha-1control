@@ -38,7 +38,7 @@
           "dory_update_interval": "Dory polling interval"
         },
         "data_description": {
-          "auto_close_delay": "Seconds after an open command before Home Assistant marks the gate as closed again.",
+          "auto_close_delay": "Seconds after an open command before Home Assistant marks the gate as closed again. Set to 0 to never auto-close.",
           "pin": "Optional. If set, the gate is exposed as a lock entity and this PIN must be entered to open or close it. Leave empty for a standard cover entity with no PIN.",
           "dory_update_interval": "How often to poll the 1Control cloud for Dory door sensor state. Lower values give faster updates but increase load on the 1Control API; the cloud-side state only updates as fast as the sensor reports anyway."
         }

@@ -131,6 +131,9 @@ class OneControlLock(LockEntity):
 
         if self._auto_lock_task and not self._auto_lock_task.done():
             self._auto_lock_task.cancel()
+        # 0 disables auto-lock: stay unlocked until an explicit lock
+        if not self._auto_close_delay:
+            return
         self._auto_lock_task = self.hass.async_create_task(self._schedule_auto_lock())
 
     async def async_lock(self, **kwargs) -> None:
